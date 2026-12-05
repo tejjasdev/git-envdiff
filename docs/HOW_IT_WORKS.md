@@ -242,6 +242,9 @@ and `.git/git-envdiff-disabled` (created by `git-envdiff off`, removed by
 Hooks exit `0` even on an internal error or panic, except `pre-push` after
 you accept a fix (it stops the push). Plain `git-envdiff` exits `1` when a
 file cannot be read. `install` exits `1` if any hook could not be installed.
+`<command> --help` or `-h` prints the usage text and exits `0` without doing
+anything; an unknown flag or argument to a subcommand prints an error plus
+usage and exits `1`, also without doing anything.
 
 ## What's been verified, and what hasn't
 
