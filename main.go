@@ -29,6 +29,7 @@ Usage:
   git-envdiff update --check  Only check whether a newer version exists
   git-envdiff --version       Print the version
   git-envdiff --help          Show this help
+  git-envdiff <command> --help  Show this help
 
 git-envdiff never reads or transmits the values inside your .env file —
 only variable names — and it never uses the network except for
@@ -42,6 +43,24 @@ func main() {
 func run(args []string) int {
 	if len(args) == 0 {
 		return hooks.RunManual()
+	}
+
+	// User-facing subcommands validate their arguments before doing
+	// anything: --help prints usage and exits 0, anything else they don't
+	// accept is an error (exit 1) — never silently ignored, since e.g.
+	// "install --help" must not install. "hook" is not in the map on
+	// purpose: Git passes it arbitrary arguments.
+	if _, userFacing := subcommandFlags[args[0]]; userFacing {
+		help, err := checkArgs(args[0], args[1:])
+		if help {
+			fmt.Print(usage)
+			return 0
+		}
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "git-envdiff: %v\n\n", err)
+			fmt.Print(usage)
+			return 1
+		}
 	}
 
 	switch args[0] {
@@ -165,6 +184,42 @@ func guard(fn func() int) (code int) {
 		}
 	}()
 	return fn()
+}
+
+// subcommandFlags lists the flags each user-facing subcommand accepts.
+// "hook" is deliberately absent: Git passes it arbitrary arguments.
+var subcommandFlags = map[string][]string{
+	"install":   {"--repo"},
+	"uninstall": {"--repo"},
+	"update":    {"--check"},
+	"status":    nil,
+	"on":        nil,
+	"off":       nil,
+}
+
+// checkArgs validates the arguments that follow a user-facing subcommand.
+// help is true if -h/--help is present (it wins over any other argument,
+// so "install --bogus --help" shows help); err is non-nil if any argument
+// is not a flag the subcommand accepts.
+func checkArgs(cmd string, args []string) (help bool, err error) {
+	for _, a := range args {
+		if a == "-h" || a == "--help" {
+			return true, nil
+		}
+	}
+	for _, a := range args {
+		ok := false
+		for _, f := range subcommandFlags[cmd] {
+			if a == f {
+				ok = true
+				break
+			}
+		}
+		if !ok {
+			return false, fmt.Errorf("unknown argument %q for %q", a, cmd)
+		}
+	}
+	return false, nil
 }
 
 func hasFlag(args []string, flag string) bool {

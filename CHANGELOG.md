@@ -8,6 +8,7 @@ intends to follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Subcommands now validate their arguments: `<command> --help`/`-h` prints usage and exits 0 without doing anything, and an unknown flag (e.g. `--repoo`) prints an error plus usage and exits 1 instead of being silently ignored.
 - `git-envdiff install --repo` no longer injects the managed POSIX block into fish/pwsh/csh-style hooks; they are left untouched with the manual-step message.
 - `git-envdiff install --repo` now exits 1 when a hook could not be installed automatically (e.g. an existing non-shell hook); hooks that could be installed stay installed.
 - pre-commit no longer stages unrelated unstaged edits to `.env.example` when folding in an accepted fix (it warns and leaves the file unstaged), and now stages the *target* of a symlinked `.env.example` inside the repo (a link outside the repo is appended but not staged).
